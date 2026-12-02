@@ -1,7 +1,6 @@
 package com.chronos.calendar
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -32,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -58,12 +58,14 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(
                 colorScheme = lightColorScheme(
                     primary = Color(0xFFF97316),
-                    background = Color(0xFFF0F9FF),
+                    background = Color(0xFFFFFBEB),
                     surface = Color(0xFFFFFFFF)
                 )
             ) {
                 Surface(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .safeDrawingPadding(),
                     color = MaterialTheme.colorScheme.background
                 ) {
                     ChronosCalendarScreen()
@@ -78,7 +80,7 @@ fun CornerAppIconBadge(accentColor: Color) {
     val context = LocalContext.current
     val bitmap = remember {
         runCatching {
-            val drawable = ContextCompat.getDrawable(context, R.drawable.ic_launcher_foreground)
+            val drawable = ContextCompat.getDrawable(context, R.drawable.ic_corner_logo)
                 ?: ContextCompat.getDrawable(context, R.mipmap.ic_launcher)
             if (drawable != null) {
                 val bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
@@ -92,27 +94,27 @@ fun CornerAppIconBadge(accentColor: Color) {
 
     Box(
         modifier = Modifier
-            .size(38.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .size(36.dp)
+            .clip(RoundedCornerShape(11.dp))
             .background(accentColor.copy(alpha = 0.15f))
-            .border(1.5.dp, accentColor, RoundedCornerShape(12.dp)),
+            .border(1.5.dp, accentColor, RoundedCornerShape(11.dp)),
         contentAlignment = Alignment.Center
     ) {
         if (bitmap != null) {
             Image(
                 bitmap = bitmap,
-                contentDescription = "Иконка приложения",
+                contentDescription = "Иконка в углу",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(32.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(9.dp))
             )
         } else {
             Icon(
                 Icons.Default.Star,
                 contentDescription = "Иконка",
                 tint = accentColor,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
     }
@@ -142,79 +144,93 @@ fun ChronosCalendarScreen() {
         .sortedBy { it.startTime }
 
     Scaffold(
-        containerColor = Color(0xFFF0F9FF),
+        containerColor = Color(0xFFFFFBEB),
         topBar = {
             Surface(
                 color = Color(0xFFFFFFFF),
-                shadowElevation = 4.dp,
-                shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+                shadowElevation = 3.dp,
+                shape = RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .statusBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // Уменьшенная иконка приложения в левом верхнем углу + название месяца
+                    // Левая часть: мини-иконка в углу + Месяц и название (с weight(1f), чтобы не выталкивать кнопки за экран)
                     Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         CornerAppIconBadge(accentColor = Color(0xFFF97316))
 
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             val monthName = currentMonth.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale("ru"))
                                 .replaceFirstChar { it.uppercase() }
                             Text(
                                 text = "$monthName ${currentMonth.year}",
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = 19.sp,
+                                fontSize = 17.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 color = Color(0xFF1E293B)
                             )
                             Text(
-                                text = "Детский Календарь",
+                                text = "Ромохронос",
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFFF97316)
                             )
                         }
                     }
 
-                    // Кнопки переключения месяца
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FilledTonalButton(
-                            onClick = { currentMonth = currentMonth.minusMonths(1) },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = Color(0xFFFEF3C7)
-                            )
+                    // Правая часть: компактные кнопки переключения месяца, которые всегда помещаются в экран
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFFFEF3C7))
+                                .clickable { currentMonth = currentMonth.minusMonths(1) },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text("◀", color = Color(0xFF1E293B), fontSize = 13.sp)
+                            Text("◀", color = Color(0xFF1E293B), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
-                        FilledTonalButton(
-                            onClick = {
-                                currentMonth = YearMonth.now()
-                                selectedDate = LocalDate.now()
-                            },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = Color(0xFFF97316)
-                            )
+
+                        Box(
+                            modifier = Modifier
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFFF97316))
+                                .clickable {
+                                    currentMonth = YearMonth.now()
+                                    selectedDate = LocalDate.now()
+                                }
+                                .padding(horizontal = 10.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text("Сегодня", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("Сегодня", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
-                        FilledTonalButton(
-                            onClick = { currentMonth = currentMonth.plusMonths(1) },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = Color(0xFFFEF3C7)
-                            )
+
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFFFEF3C7))
+                                .clickable { currentMonth = currentMonth.plusMonths(1) },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text("▶", color = Color(0xFF1E293B), fontSize = 13.sp)
+                            Text("▶", color = Color(0xFF1E293B), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -223,7 +239,7 @@ fun ChronosCalendarScreen() {
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(18.dp),
                 containerColor = Color(0xFFF97316)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Добавить событие", tint = Color.White)
@@ -234,38 +250,37 @@ fun ChronosCalendarScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
-            // Детская карточка календаря с мягкими углами
+            // Детская карточка календаря, адаптированная под любую ширину экрана
             Card(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    // Дни недели строго по центру каждого из 7 столбцов
+                Column(modifier = Modifier.padding(10.dp)) {
                     val weekDays = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            .padding(bottom = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         weekDays.forEachIndexed { index, day ->
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(9.dp))
                                     .background(
                                         if (index >= 5) Color(0xFFFFE4E6) else Color(0xFFFEF3C7)
                                     )
-                                    .padding(vertical = 6.dp),
+                                    .padding(vertical = 5.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = day,
-                                    fontSize = 13.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
                                     color = if (index >= 5) Color(0xFFE11D48) else Color(0xFF1E293B)
@@ -280,15 +295,18 @@ fun ChronosCalendarScreen() {
 
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(7),
-                        modifier = Modifier.height(276.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 220.dp, max = 264.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        userScrollEnabled = false
                     ) {
                         items(emptyLeadingDays) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(42.dp)
+                                    .height(38.dp)
                             )
                         }
                         items(totalDays) { index ->
@@ -300,8 +318,8 @@ fun ChronosCalendarScreen() {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(42.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .height(38.dp)
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(
                                         if (isSelected) Color(0xFFF97316)
                                         else if (isWeekend) Color(0xFFFFF1F2)
@@ -313,7 +331,7 @@ fun ChronosCalendarScreen() {
                                 Text(
                                     text = (index + 1).toString(),
                                     textAlign = TextAlign.Center,
-                                    fontSize = 15.sp,
+                                    fontSize = 14.sp,
                                     color = if (isSelected) Color.White
                                             else if (isWeekend) Color(0xFFE11D48)
                                             else Color(0xFF1E293B),
@@ -323,8 +341,8 @@ fun ChronosCalendarScreen() {
                                     Box(
                                         modifier = Modifier
                                             .align(Alignment.BottomCenter)
-                                            .padding(bottom = 4.dp)
-                                            .size(6.dp)
+                                            .padding(bottom = 3.dp)
+                                            .size(5.dp)
                                             .clip(CircleShape)
                                             .background(if (isSelected) Color.White else Color(0xFFF97316))
                                     )
@@ -335,7 +353,7 @@ fun ChronosCalendarScreen() {
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -344,50 +362,52 @@ fun ChronosCalendarScreen() {
                     Icons.Default.Star,
                     contentDescription = null,
                     tint = Color(0xFFF97316),
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
                 Text(
                     text = "Мои дела на $selectedDate (${dayEvents.size})",
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = Color(0xFF1E293B)
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxSize()
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
             ) {
                 items(dayEvents, key = { it.id }) { item ->
                     Card(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF)),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "${item.startTime} – ${item.endTime} · ${item.category}",
-                                    fontSize = 12.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFFF97316)
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(3.dp))
                                 Text(
                                     text = item.title,
-                                    fontSize = 15.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF1E293B)
                                 )
                                 if (item.location.isNotBlank()) {
                                     Text(
                                         text = item.location,
-                                        fontSize = 12.sp,
+                                        fontSize = 11.sp,
                                         color = Color(0xFF64748B)
                                     )
                                 }
