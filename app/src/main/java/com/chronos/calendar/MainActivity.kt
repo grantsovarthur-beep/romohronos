@@ -1,5 +1,8 @@
 package com.chronos.calendar
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,12 +27,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -53,7 +58,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(
                 colorScheme = lightColorScheme(
                     primary = Color(0xFFF97316),
-                    background = Color(0xFFFFFBEB),
+                    background = Color(0xFFF0F9FF),
                     surface = Color(0xFFFFFFFF)
                 )
             ) {
@@ -64,6 +69,51 @@ class MainActivity : ComponentActivity() {
                     ChronosCalendarScreen()
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun CornerAppIconBadge(accentColor: Color) {
+    val context = LocalContext.current
+    val bitmap = remember {
+        runCatching {
+            val drawable = ContextCompat.getDrawable(context, R.drawable.ic_launcher_foreground)
+                ?: ContextCompat.getDrawable(context, R.mipmap.ic_launcher)
+            if (drawable != null) {
+                val bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bmp)
+                drawable.setBounds(0, 0, canvas.width, canvas.height)
+                drawable.draw(canvas)
+                bmp.asImageBitmap()
+            } else null
+        }.getOrNull()
+    }
+
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(accentColor.copy(alpha = 0.15f))
+            .border(1.5.dp, accentColor, RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = "Иконка приложения",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(10.dp))
+            )
+        } else {
+            Icon(
+                Icons.Default.Star,
+                contentDescription = "Иконка",
+                tint = accentColor,
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }
@@ -92,7 +142,7 @@ fun ChronosCalendarScreen() {
         .sortedBy { it.startTime }
 
     Scaffold(
-        containerColor = Color(0xFFFFFBEB),
+        containerColor = Color(0xFFF0F9FF),
         topBar = {
             Surface(
                 color = Color(0xFFFFFFFF),
@@ -111,23 +161,7 @@ fun ChronosCalendarScreen() {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFF97316).copy(alpha = 0.15f))
-                                .border(1.5.dp, Color(0xFFF97316), RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.mipmap.ic_launcher_round),
-                                contentDescription = "Иконка приложения",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                            )
-                        }
+                        CornerAppIconBadge(accentColor = Color(0xFFF97316))
 
                         Column {
                             val monthName = currentMonth.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale("ru"))
@@ -139,7 +173,7 @@ fun ChronosCalendarScreen() {
                                 color = Color(0xFF1E293B)
                             )
                             Text(
-                                text = "Ромохронос",
+                                text = "Детский Календарь",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFFF97316)
